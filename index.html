@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vokabeltrainer · Syrisch-Arabisch</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,900&family=Inter:wght@400;500;600;700&family=Amiri:wght@400;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#13202E;
+    --ink-2:#1B2C3D;
+    --panel:#1B2C3D;
+    --line:#2E4256;
+    --paper:#F4EBD6;
+    --paper-edge:#E4D5B3;
+    --brass:#CB9D4D;
+    --brass-dk:#A87C32;
+    --teal:#1F9189;
+    --teal-soft:#2FB3A9;
+    --clay:#C25E3A;
+    --text:#2A2014;
+    --text-soft:#6B5C44;
+    --muted:#8DA0B2;
+    --muted-dim:#5E7185;
+    --shadow:0 24px 60px -24px rgba(0,0,0,.7);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:'Inter',system-ui,sans-serif;
+    background:
+      radial-gradient(1200px 700px at 80% -10%, #1d3147 0%, transparent 60%),
+      radial-gradient(900px 600px at 0% 110%, #182a3d 0%, transparent 55%),
+      var(--ink);
+    color:#E9EEF3;
+    min-height:100%;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:clamp(14px,3vw,34px);
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{width:100%;max-width:620px;display:flex;flex-direction:column;gap:18px}
+
+  /* ---- Header ---- */
+  header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  .brand{display:flex;flex-direction:column;gap:2px}
+  .brand .kicker{
+    font-size:11px;letter-spacing:.32em;text-transform:uppercase;
+    color:var(--brass);font-weight:600;
+  }
+  .brand h1{
+    font-family:'Fraunces',serif;font-weight:600;font-size:clamp(26px,6vw,38px);
+    line-height:1;letter-spacing:-.01em;color:var(--paper);
+  }
+  .brand .ar-title{font-family:'Amiri',serif;font-size:20px;color:var(--teal-soft);direction:rtl;margin-top:2px}
+  .info-btn{
+    background:transparent;border:1px solid var(--line);color:var(--muted);
+    width:34px;height:34px;border-radius:50%;font-size:15px;cursor:pointer;
+    font-family:'Fraunces',serif;font-style:italic;transition:.2s;flex:none;
+  }
+  .info-btn:hover{border-color:var(--brass);color:var(--brass)}
+
+  /* ---- Controls ---- */
+  .controls{display:flex;flex-direction:column;gap:12px}
+  .seg-label{font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted-dim);margin-bottom:6px;display:block}
+  .seg{display:flex;gap:6px;flex-wrap:wrap}
+  .seg button{
+    flex:1;min-width:max-content;border:1px solid var(--line);background:var(--panel);
+    color:var(--muted);padding:9px 12px;border-radius:10px;font-size:13px;font-weight:500;
+    cursor:pointer;transition:.18s;font-family:inherit;white-space:nowrap;
+  }
+  .seg button:hover{border-color:var(--muted-dim);color:#cdd8e2}
+  .seg button[aria-pressed="true"]{
+    background:linear-gradient(180deg,var(--brass) 0%,var(--brass-dk) 100%);
+    border-color:var(--brass);color:#1c150a;font-weight:600;
+  }
+  .seg.dir button[aria-pressed="true"]{
+    background:linear-gradient(180deg,var(--teal-soft),var(--teal));border-color:var(--teal-soft);color:#06201e;
+  }
+
+  /* ---- Leitner tracker ---- */
+  .leitner{display:flex;align-items:flex-end;gap:6px;height:46px}
+  .lbox{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;justify-content:flex-end}
+  .lbar{width:100%;background:var(--ink-2);border:1px solid var(--line);border-radius:6px 6px 3px 3px;
+    display:flex;align-items:flex-start;justify-content:center;min-height:8px;transition:height .4s ease;position:relative}
+  .lbar .cnt{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;color:var(--ink);padding-top:2px}
+  .lbox .lnum{font-size:9px;color:var(--muted-dim);letter-spacing:.1em}
+  .lbar.fill1{background:linear-gradient(180deg,#5d4a30,#43331f)}
+  .lbar.fill2{background:linear-gradient(180deg,#856534,#5d4a30)}
+  .lbar.fill3{background:linear-gradient(180deg,#b08a3d,#856534)}
+  .lbar.fill4{background:linear-gradient(180deg,var(--brass),#b08a3d)}
+  .lbar.fill5{background:linear-gradient(180deg,var(--teal-soft),var(--teal))}
+  .lbar.fill5 .cnt,.lbar.fill4 .cnt,.lbar.fill3 .cnt{color:#1c150a}
+
+  /* ---- Card ---- */
+  .stage{perspective:1600px;width:100%}
+  .card{
+    position:relative;width:100%;min-height:300px;cursor:pointer;
+    transform-style:preserve-3d;transition:transform .55s cubic-bezier(.2,.7,.2,1);
+  }
+  .card.flipped{transform:rotateY(180deg)}
+  .face{
+    position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+    background:linear-gradient(168deg,var(--paper) 0%,var(--paper-edge) 100%);
+    border-radius:20px;box-shadow:var(--shadow);
+    padding:30px 26px;display:flex;flex-direction:column;
+    border:1px solid rgba(255,255,255,.12);
+  }
+  .face::after{content:"";position:absolute;inset:0;border-radius:20px;pointer-events:none;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 0 0 1px rgba(160,120,40,.12)}
+  .back{transform:rotateY(180deg)}
+  .face .tag{font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:var(--brass-dk);font-weight:600}
+  .face .dirhint{font-size:11px;color:var(--text-soft);margin-top:auto;display:flex;align-items:center;gap:6px}
+  .face .dirhint .dot{width:5px;height:5px;border-radius:50%;background:var(--brass-dk)}
+
+  .center{flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px;text-align:center}
+  .de-word{font-family:'Fraunces',serif;font-weight:600;font-size:clamp(28px,7vw,42px);color:var(--text);line-height:1.08;letter-spacing:-.01em}
+  .ar-word{font-family:'Amiri',serif;font-size:clamp(40px,11vw,62px);color:var(--text);direction:rtl;line-height:1.2}
+  .rom{font-family:'JetBrains Mono',monospace;font-weight:500;font-size:clamp(18px,4.6vw,24px);color:var(--clay);letter-spacing:.01em}
+  .variant{display:flex;flex-direction:column;gap:3px;margin-top:2px}
+  .variant .vlabel{font-size:11px;color:var(--text-soft);font-weight:600;letter-spacing:.04em}
+  .note{font-size:12px;color:var(--text-soft);font-style:italic;margin-top:4px}
+  .flip-hint{font-size:11px;color:var(--text-soft);text-align:center;margin-top:8px;opacity:.8}
+
+  /* chat-number sound pills */
+  .snd{position:relative;display:inline-block;color:#fff;background:var(--teal);
+    border-radius:5px;padding:0 4px;font-weight:700;cursor:help;transition:.15s}
+  .snd:hover,.snd.show{background:var(--teal-soft)}
+  .snd .pop{
+    position:absolute;bottom:135%;left:50%;transform:translateX(-50%) translateY(6px);
+    background:var(--ink);color:#E9EEF3;border:1px solid var(--teal);border-radius:10px;
+    padding:8px 11px;width:178px;font-family:'Inter',sans-serif;font-weight:400;
+    font-size:11.5px;line-height:1.4;opacity:0;pointer-events:none;transition:.18s;z-index:30;
+    box-shadow:0 10px 30px -8px rgba(0,0,0,.6);text-align:left;letter-spacing:0;
+  }
+  .snd .pop b{display:block;font-family:'Amiri',serif;font-size:22px;color:var(--teal-soft);margin-bottom:2px;direction:rtl}
+  .snd.show .pop{opacity:1;transform:translateX(-50%) translateY(0)}
+  .snd .pop::after{content:"";position:absolute;top:100%;left:50%;transform:translateX(-50%);
+    border:6px solid transparent;border-top-color:var(--teal)}
+
+  /* ---- Rating ---- */
+  .actions{display:flex;gap:12px}
+  .actions button{
+    flex:1;border:none;border-radius:14px;padding:16px;font-size:15px;font-weight:600;
+    cursor:pointer;font-family:inherit;transition:.16s;display:flex;flex-direction:column;align-items:center;gap:2px;
+  }
+  .actions button small{font-size:10px;font-weight:500;opacity:.7;letter-spacing:.04em}
+  .btn-again{background:rgba(194,94,58,.14);color:#E68A66;border:1px solid rgba(194,94,58,.4)!important}
+  .btn-again:hover{background:rgba(194,94,58,.24)}
+  .btn-good{background:linear-gradient(180deg,var(--teal-soft),var(--teal));color:#06201e}
+  .btn-good:hover{filter:brightness(1.07)}
+  .actions.hidden{opacity:0;pointer-events:none}
+  .reveal-row{display:flex}
+  .reveal-row button{
+    flex:1;border:1px solid var(--brass);background:transparent;color:var(--brass);
+    border-radius:14px;padding:16px;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;transition:.16s;
+  }
+  .reveal-row button:hover{background:rgba(203,157,77,.12)}
+  .reveal-row.hidden{display:none}
+
+  .meta{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted-dim);padding:0 2px}
+  .meta .kbd{font-family:'JetBrains Mono',monospace;background:var(--panel);border:1px solid var(--line);
+    border-radius:5px;padding:1px 6px;font-size:11px;color:var(--muted)}
+
+  /* ---- Done screen ---- */
+  .done{display:none;flex-direction:column;align-items:center;gap:16px;text-align:center;
+    background:linear-gradient(168deg,var(--paper),var(--paper-edge));border-radius:20px;
+    padding:40px 28px;box-shadow:var(--shadow);min-height:300px;justify-content:center}
+  .done.show{display:flex}
+  .done .big{font-family:'Fraunces',serif;font-size:34px;color:var(--text);font-weight:600}
+  .done .ar{font-family:'Amiri',serif;font-size:30px;color:var(--teal);direction:rtl}
+  .done p{color:var(--text-soft);font-size:14px;max-width:340px;line-height:1.5}
+  .done button{margin-top:6px;background:linear-gradient(180deg,var(--brass),var(--brass-dk));
+    border:none;color:#1c150a;font-weight:600;padding:13px 28px;border-radius:12px;cursor:pointer;font-family:inherit;font-size:14px}
+
+  /* ---- Info modal ---- */
+  .overlay{position:fixed;inset:0;background:rgba(8,14,20,.78);backdrop-filter:blur(4px);
+    display:none;align-items:center;justify-content:center;padding:18px;z-index:100}
+  .overlay.show{display:flex}
+  .modal{background:var(--ink-2);border:1px solid var(--line);border-radius:18px;max-width:480px;
+    width:100%;max-height:86vh;overflow-y:auto;padding:26px 24px}
+  .modal h2{font-family:'Fraunces',serif;font-size:22px;color:var(--paper);margin-bottom:4px}
+  .modal h3{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--brass);margin:18px 0 8px}
+  .modal p{font-size:13.5px;color:#C5D0DA;line-height:1.55;margin-bottom:8px}
+  .sndtable{display:flex;flex-direction:column;gap:7px;margin-top:4px}
+  .sndrow{display:grid;grid-template-columns:34px 38px 1fr;align-items:center;gap:10px;
+    background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 11px}
+  .sndrow .num{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:16px;color:#fff;
+    background:var(--teal);border-radius:6px;text-align:center;padding:3px 0}
+  .sndrow .let{font-family:'Amiri',serif;font-size:26px;color:var(--teal-soft);text-align:center;direction:rtl}
+  .sndrow .desc{font-size:12.5px;color:#C5D0DA;line-height:1.35}
+  .sndrow .desc b{color:var(--paper)}
+  .modal .close{margin-top:20px;width:100%;background:var(--panel);border:1px solid var(--line);
+    color:var(--muted);padding:12px;border-radius:11px;cursor:pointer;font-family:inherit;font-size:14px;transition:.15s}
+  .modal .close:hover{border-color:var(--brass);color:var(--brass)}
+
+  footer{font-size:11px;color:var(--muted-dim);text-align:center;margin-top:4px}
+
+  @media (max-width:430px){
+    .face{padding:24px 20px}
+    .seg button{flex:1 1 40%}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .card,.lbar,.snd .pop{transition:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <span class="kicker">Vokabeltrainer · Syrischer Dialekt</span>
+      <h1>Wort für Wort</h1>
+      <span class="ar-title">كلمة كلمة</span>
+    </div>
+    <button class="info-btn" id="infoBtn" aria-label="Erklärung &amp; Aussprache" title="Erklärung &amp; Aussprache">i</button>
+  </header>
+
+  <div class="controls">
+    <div>
+      <span class="seg-label">Thema</span>
+      <div class="seg" id="themeSeg" role="group" aria-label="Thema wählen">
+        <button data-theme="all" aria-pressed="true">Alle</button>
+        <button data-theme="gruss" aria-pressed="false">Begrüßungen</button>
+        <button data-theme="familie" aria-pressed="false">Familie</button>
+        <button data-theme="beruf" aria-pressed="false">Berufe</button>
+        <button data-theme="pronomen" aria-pressed="false">Pronomen</button>
+      </div>
+    </div>
+    <div>
+      <span class="seg-label">Abfrage-Richtung</span>
+      <div class="seg dir" id="dirSeg" role="group" aria-label="Richtung wählen">
+        <button data-dir="de" aria-pressed="true">Deutsch → Arabisch</button>
+        <button data-dir="ar" aria-pressed="false">Arabisch → Deutsch</button>
+        <button data-dir="mix" aria-pressed="false">Gemischt</button>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <span class="seg-label">Leitner-Boxen · von neu (1) zu sitzt (5)</span>
+    <div class="leitner" id="leitner" aria-label="Lernfortschritt"></div>
+  </div>
+
+  <div class="stage">
+    <div class="card" id="card" tabindex="0" role="button" aria-label="Karte zum Umdrehen">
+      <div class="face front">
+        <span class="tag" id="frontTag">—</span>
+        <div class="center" id="frontCenter"></div>
+        <div class="flip-hint">Tippen zum Umdrehen</div>
+      </div>
+      <div class="face back">
+        <span class="tag" id="backTag">Lösung</span>
+        <div class="center" id="backCenter"></div>
+        <div class="dirhint"><span class="dot"></span><span id="backHint"></span></div>
+      </div>
+    </div>
+    <div class="done" id="done">
+      <div class="ar">أحسنت!</div>
+      <div class="big">Runde geschafft</div>
+      <p id="doneText"></p>
+      <button id="restartBtn">Neue Runde starten</button>
+    </div>
+  </div>
+
+  <div class="reveal-row" id="revealRow">
+    <button id="revealBtn">Lösung zeigen</button>
+  </div>
+  <div class="actions hidden" id="actions">
+    <button class="btn-again" id="againBtn">Nochmal<small>zurück auf Box 1</small></button>
+    <button class="btn-good" id="goodBtn">Gewusst<small>eine Box höher</small></button>
+  </div>
+
+  <div class="meta">
+    <span id="progressTxt">—</span>
+    <span><span class="kbd">Leer</span> umdrehen · <span class="kbd">1</span> nochmal · <span class="kbd">2</span> gewusst</span>
+  </div>
+
+  <footer>Fortschritt wird – wenn möglich – automatisch gespeichert. Tippe die <span style="color:var(--teal-soft)">farbigen Zahlen</span> für den Kehllaut an.</footer>
+</div>
+
+<!-- Info modal -->
+<div class="overlay" id="overlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <h2 id="modalTitle">So lernst du hier</h2>
+    <p>Du siehst eine Seite und rufst die andere <b>aus dem Gedächtnis</b> ab – erst danach drehst du um. Dieses aktive Abrufen prägt Vokabeln tiefer ein als reines Durchlesen.</p>
+    <p>Das <b>Leitner-System</b> steuert die Wiederholung: „Gewusst" schiebt eine Karte eine Box höher (kommt seltener), „Nochmal" wirft sie zurück auf Box 1 (kommt häufiger). Ziel ist, alles in Box 5 zu bringen.</p>
+    <h3>Die Chat-Zahlen = Kehllaute</h3>
+    <p>Im syrischen Arabisch werden besondere Rachenlaute online mit Zahlen geschrieben, die dem arabischen Buchstaben optisch ähneln:</p>
+    <div class="sndtable">
+      <div class="sndrow"><span class="num">2</span><span class="let">ء</span><span class="desc"><b>Hamza</b> – Knacklaut/Glottisschlag, wie zwischen „Spiegel-ei". In Syrien oft auch für ق.</span></div>
+      <div class="sndrow"><span class="num">3</span><span class="let">ع</span><span class="desc"><b>3ayn</b> – tiefer, gepresster Rachenlaut. Wie beim Anhalten mitten im Schlucken.</span></div>
+      <div class="sndrow"><span class="num">5</span><span class="let">خ</span><span class="desc"><b>Khaa</b> – der „Ach-Laut" wie in „Bach" oder „Kuchen".</span></div>
+      <div class="sndrow"><span class="num">7</span><span class="let">ح</span><span class="desc"><b>Haa</b> – tiefes, behauchtes H, wie beim Anhauchen einer Brille.</span></div>
+      <div class="sndrow"><span class="num">8</span><span class="let">غ</span><span class="desc"><b>Ghayn</b> – das Gurgel-R, wie das deutsche „R" in „Regen". Auch „gh" geschrieben.</span></div>
+      <div class="sndrow"><span class="num">9</span><span class="let">ق</span><span class="desc"><b>Qaaf</b> – tiefes K hinten im Rachen. Im syrischen Alltag meist als Hamza (2) gesprochen.</span></div>
+    </div>
+    <h3>Tipp für den Alltag</h3>
+    <p>Kurz und oft schlägt selten und lang: 10–15 Minuten täglich genügen. Wechsle nach ein paar Tagen die Richtung auf „Deutsch → Arabisch" – aktiv produzieren ist der schwerere, lohnendere Schritt.</p>
+    <button class="close" id="closeModal">Los geht's</button>
+  </div>
+</div>
+
+<script>
+/* ============ Wortschatz aus den Kursunterlagen ============ */
+/* theme: gruss | familie | beruf | pronomen
+   rom = Umschrift (m), ar = arab. Schrift (m)
+   rom_w / ar_w = weibliche Variante (optional)
+   note = kurzer Hinweis (optional) */
+const VOCAB = [
+  // --- Begrüßungen (Lektion 5) ---
+  {theme:'gruss', de:'Hallo!', rom:'Marhaba!', ar:'مرحبا'},
+  {theme:'gruss', de:'Hallo! (Antwort)', rom:'Ahleen!', ar:'أهلين'},
+  {theme:'gruss', de:'Guten Morgen!', rom:'Sabah el-kheer!', ar:'صباح الخير'},
+  {theme:'gruss', de:'Guten Morgen! (Antwort)', rom:'Sabah el-noor!', ar:'صباح النور'},
+  {theme:'gruss', de:'Guten Abend!', rom:'Masaa el-kheer!', ar:'مسا الخير'},
+  {theme:'gruss', de:'Guten Abend! (Antwort)', rom:'Masaa el-noor!', ar:'مسا النور'},
+  {theme:'gruss', de:'Danke!', rom:'Shukran!', ar:'شكراً'},
+  {theme:'gruss', de:'Gern geschehen!', rom:'3afwan!', ar:'عفواً'},
+  {theme:'gruss', de:'Bitte schön! / Hier bitte!', rom:'Tfaddal', ar:'تفضل', rom_w:'Tfaddali', ar_w:'تفضلي'},
+  {theme:'gruss', de:'Willkommen!', rom:'Ahla w sahla!', ar:'أهلا وسهلا'},
+  {theme:'gruss', de:'Wie geht es dir?', rom:'Kifak?', ar:'كيفك؟', rom_w:'Kifek?', ar_w:'كيفِك؟'},
+  {theme:'gruss', de:'Mir geht es gut, danke.', rom:'Ana mneeh, shukran', ar:'أنا منيح، شكراً', rom_w:'Ana mneeha, shukran', ar_w:'أنا منيحة، شكراً'},
+  {theme:'gruss', de:'Mir geht es auch gut.', rom:'Ana kamaan mneeh', ar:'أنا كمان منيح', rom_w:'Ana kamaan mneeha', ar_w:'أنا كمان منيحة'},
+  {theme:'gruss', de:'Tschüss! / Auf Wiedersehen!', rom:'Ma3 es-salameh', ar:'مع السلامة'},
+
+  // --- Familie (Lektion 9/10) ---
+  {theme:'familie', de:'Familie', rom:'3ele', ar:'عيلة'},
+  {theme:'familie', de:'Mutter', rom:'imm', ar:'إم'},
+  {theme:'familie', de:'Vater', rom:'2ab', ar:'أب'},
+  {theme:'familie', de:'Eltern', rom:'ahl', ar:'أهل'},
+  {theme:'familie', de:'Bruder', rom:'2a5', ar:'أخ'},
+  {theme:'familie', de:'Schwester', rom:'i5t', ar:'أخت'},
+  {theme:'familie', de:'Geschwister', rom:'i5wat', ar:'إخوة'},
+  {theme:'familie', de:'Großvater', rom:'jidd', ar:'جد'},
+  {theme:'familie', de:'Großmutter', rom:'sitt', ar:'ست'},
+  {theme:'familie', de:'Onkel (väterlicherseits)', rom:'3amm', ar:'عم'},
+  {theme:'familie', de:'Tante (väterlicherseits)', rom:'3amme', ar:'عمة'},
+  {theme:'familie', de:'Onkel (mütterlicherseits)', rom:'5al', ar:'خال'},
+  {theme:'familie', de:'Tante (mütterlicherseits)', rom:'5ale', ar:'خالة'},
+  {theme:'familie', de:'Cousin (väterlicherseits)', rom:'ibn 3amm', ar:'ابن عم'},
+  {theme:'familie', de:'Freund', rom:'rfi2', ar:'رفيق', note:'In Damaskus rfi2, in Sweida rfi9'},
+
+  // --- Pronomen (Lektion 9 · Basis der Possessivsuffixe) ---
+  {theme:'pronomen', de:'ich', rom:'ana', ar:'أنا'},
+  {theme:'pronomen', de:'du (m)', rom:'inte', ar:'إنت'},
+  {theme:'pronomen', de:'du (w)', rom:'inti', ar:'إنتي'},
+  {theme:'pronomen', de:'er', rom:'hwwe', ar:'هو'},
+  {theme:'pronomen', de:'sie (Singular)', rom:'hyye', ar:'هي'},
+  {theme:'pronomen', de:'wir', rom:'ni7na', ar:'نحنا'},
+  {theme:'pronomen', de:'ihr (Plural)', rom:'intu', ar:'إنتو'},
+  {theme:'pronomen', de:'sie (Plural)', rom:'hinnin', ar:'هنن'},
+
+  // --- Berufe (Lektion 11) ---
+  {theme:'beruf', de:'Student / Studentin', rom:'taleb', ar:'طالب', rom_w:'talbet', ar_w:'طالبة'},
+  {theme:'beruf', de:'Lehrer / Lehrerin', rom:'istaz', ar:'أستاذ', rom_w:'2anset', ar_w:'أنسة'},
+  {theme:'beruf', de:'Ingenieur / Ingenieurin', rom:'muhandes', ar:'مهندس', rom_w:'muhandiset', ar_w:'مهندسة'},
+  {theme:'beruf', de:'Manager / Managerin', rom:'mudeer', ar:'مدير', rom_w:'mudeerat', ar_w:'مديرة'},
+  {theme:'beruf', de:'Arzt / Ärztin', rom:'dektõr', ar:'دكتور', rom_w:'dektõrat', ar_w:'دكتورة'},
+  {theme:'beruf', de:'Sekretär / Sekretärin', rom:'sekertēr', ar:'سكرتير', rom_w:'sekertērat', ar_w:'سكرتيرة'},
+  {theme:'beruf', de:'Angestellter / Angestellte', rom:'mwazzaf', ar:'موظف', rom_w:'mwazzafet', ar_w:'موظفة'},
+  {theme:'beruf', de:'Krankenpfleger / -schwester', rom:'mumarrid', ar:'ممرض', rom_w:'mumarridat', ar_w:'ممرضة'},
+  {theme:'beruf', de:'Kellner / Kellnerin', rom:'mudif', ar:'مضيف', rom_w:'mudifet', ar_w:'مضيفة'},
+  {theme:'beruf', de:'Verkäufer / Verkäuferin', rom:'bayya3', ar:'بياع', rom_w:'bayya3at', ar_w:'بياعة'},
+  {theme:'beruf', de:'Fahrer', rom:'sawwa2', ar:'سواق'},
+  {theme:'beruf', de:'Friseur', rom:'7alla2', ar:'حلاق'},
+  {theme:'beruf', de:'Tischler', rom:'najjar', ar:'نجار'},
+  {theme:'beruf', de:'Koch', rom:'Tabba5', ar:'طباخ'},
+  {theme:'beruf', de:'Schneider', rom:'5ayyaT', ar:'خياط'},
+];
+VOCAB.forEach((v,i)=>v.id='c'+i);
+
+/* ============ Kehllaut-Daten für Tooltips ============ */
+const SOUNDS={
+  '2':{l:'ء',n:'Hamza',d:'Knacklaut / Glottisschlag'},
+  '3':{l:'ع',n:'3ayn',d:'tiefer Rachenlaut'},
+  '5':{l:'خ',n:'Khaa',d:'„Ach-Laut" wie in „Bach"'},
+  '7':{l:'ح',n:'Haa',d:'tiefes, behauchtes H'},
+  '8':{l:'غ',n:'Ghayn',d:'Gurgel-R wie in „Regen"'},
+  '9':{l:'ق',n:'Qaaf',d:'tiefes K, syr. oft wie Hamza'}
+};
+function markSounds(str){
+  // wandelt Chat-Zahlen in Tooltip-Pills (alle anderen Zeichen escapen)
+  let out='';
+  for(const ch of str){
+    if(SOUNDS[ch]){
+      const s=SOUNDS[ch];
+      out+=`<span class="snd" data-snd="${ch}">${ch}<span class="pop"><b>${s.l}</b>${s.n} — ${s.d}</span></span>`;
+    } else {
+      out+= ch.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+  }
+  return out;
+}
+
+/* ============ Zustand & Speicher ============ */
+const THEMES=['gruss','familie','beruf','pronomen'];
+let boxes={};                 // id -> 1..5
+let theme='all', dir='de';
+let queue=[], current=null, flipped=false;
+let answeredThisRound=0, roundSize=0;
+
+const STORE_KEY='syr_arab_leitner_v1';
+async function loadBoxes(){
+  try{
+    if(window.storage&&window.storage.get){
+      const r=await window.storage.get(STORE_KEY,false);
+      if(r&&r.value){boxes=JSON.parse(r.value);}
+    }
+  }catch(e){/* kein Speicher -> nur Session */}
+  VOCAB.forEach(v=>{ if(!boxes[v.id]) boxes[v.id]=1; });
+}
+async function saveBoxes(){
+  try{
+    if(window.storage&&window.storage.set){
+      await window.storage.set(STORE_KEY,JSON.stringify(boxes),false);
+    }
+  }catch(e){/* still ok */}
+}
+
+/* ============ Runde aufbauen ============ */
+function pool(){
+  return VOCAB.filter(v=> theme==='all' ? true : v.theme===theme);
+}
+function buildQueue(){
+  const cards=pool().slice();
+  // niedrige Boxen zuerst, innerhalb leicht gemischt
+  cards.sort((a,b)=>(boxes[a.id]-boxes[b.id]) || (Math.random()-.5));
+  queue=cards.map(c=>c.id);
+  roundSize=queue.length;
+  answeredThisRound=0;
+}
+
+/* ============ Rendern ============ */
+function pickDir(){ return dir==='mix' ? (Math.random()<.5?'de':'ar') : dir; }
+
+function renderCard(){
+  const card=document.getElementById('card');
+  const done=document.getElementById('done');
+  if(queue.length===0){ showDone(); return; }
+  done.classList.remove('show'); card.style.display='';
+  current={id:queue[0], dir:pickDir()};
+  const v=VOCAB.find(x=>x.id===current.id);
+  flipped=false; card.classList.remove('flipped');
+  toggleActions(false);
+
+  const themeName={gruss:'Begrüßung',familie:'Familie',beruf:'Beruf',pronomen:'Pronomen'}[v.theme];
+  const front=document.getElementById('frontCenter');
+  const back=document.getElementById('backCenter');
+  document.getElementById('frontTag').textContent=themeName;
+  document.getElementById('backTag').textContent='Lösung';
+
+  if(current.dir==='de'){
+    document.getElementById('backHint').textContent='Du solltest „'+v.rom+'" gesagt haben';
+    front.innerHTML=`<div class="de-word">${escapeHtml(v.de)}</div>`;
+    back.innerHTML=arBlock(v);
+  } else {
+    document.getElementById('backHint').textContent='Erkannt? Deutsch oben';
+    front.innerHTML=arBlock(v,true);
+    back.innerHTML=`<div class="de-word">${escapeHtml(v.de)}</div>`+(v.note?`<div class="note">${escapeHtml(v.note)}</div>`:'');
+  }
+  updateProgress();
+}
+
+function arBlock(v, frontside){
+  // Arabisch (eigenes RTL-Element) + Umschrift (eigenes Element) strikt getrennt
+  let html='';
+  const hasW=v.rom_w;
+  if(hasW){
+    html+=`<div class="variant"><span class="vlabel">männlich</span>`+
+          `<div class="ar-word" dir="rtl">${escapeHtml(v.ar)}</div>`+
+          `<div class="rom">${markSounds(v.rom)}</div></div>`;
+    html+=`<div class="variant"><span class="vlabel">weiblich</span>`+
+          `<div class="ar-word" dir="rtl">${escapeHtml(v.ar_w)}</div>`+
+          `<div class="rom">${markSounds(v.rom_w)}</div></div>`;
+  } else {
+    html+=`<div class="ar-word" dir="rtl">${escapeHtml(v.ar)}</div>`+
+          `<div class="rom">${markSounds(v.rom)}</div>`;
+  }
+  if(v.note) html+=`<div class="note">${escapeHtml(v.note)}</div>`;
+  return html;
+}
+function escapeHtml(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+/* ============ Interaktion ============ */
+function flip(){
+  if(queue.length===0) return;
+  flipped=!flipped;
+  document.getElementById('card').classList.toggle('flipped',flipped);
+  toggleActions(flipped);
+}
+function toggleActions(show){
+  document.getElementById('actions').classList.toggle('hidden',!show);
+  document.getElementById('revealRow').classList.toggle('hidden',show);
+}
+
+async function rate(known){
+  if(!flipped||queue.length===0) return;
+  const id=queue.shift();
+  if(known){
+    boxes[id]=Math.min(5,boxes[id]+1);
+    if(boxes[id]<5){
+      // weiter hinten wieder einreihen, je höher die Box desto später
+      const pos=Math.min(queue.length, boxes[id]*3);
+      queue.splice(pos,0,id);
+    }
+    // Box 5 -> in dieser Runde fertig
+  } else {
+    boxes[id]=1;
+    const pos=Math.min(queue.length,2);
+    queue.splice(pos,0,id);
+  }
+  answeredThisRound++;
+  await saveBoxes();
+  renderLeitner();
+  renderCard();
+}
+
+/* ============ Leitner-Anzeige ============ */
+function renderLeitner(){
+  const counts=[0,0,0,0,0];
+  pool().forEach(v=>counts[(boxes[v.id]||1)-1]++);
+  const max=Math.max(1,...counts);
+  const el=document.getElementById('leitner');
+  el.innerHTML='';
+  counts.forEach((c,i)=>{
+    const h=10+Math.round((c/max)*32);
+    const box=document.createElement('div');
+    box.className='lbox';
+    box.innerHTML=`<div class="lbar fill${i+1}" style="height:${h}px">`+
+                  `${c>0?`<span class="cnt">${c}</span>`:''}</div>`+
+                  `<span class="lnum">${i+1}</span>`;
+    el.appendChild(box);
+  });
+}
+
+function updateProgress(){
+  const total=roundSize||pool().length;
+  document.getElementById('progressTxt').textContent=
+    `Karte ${Math.min(answeredThisRound+1,total)} · noch ${queue.length} in dieser Runde`;
+}
+
+function showDone(){
+  document.getElementById('card').style.display='none';
+  const done=document.getElementById('done');
+  done.classList.add('show');
+  const mastered=pool().filter(v=>boxes[v.id]===5).length;
+  document.getElementById('doneText').textContent=
+    `Du hast diese Runde durchgearbeitet. ${mastered} von ${pool().length} Vokabeln sitzen jetzt in Box 5. Stell oben ggf. die Richtung auf „Deutsch → Arabisch" und leg eine neue Runde drauf.`;
+  document.getElementById('actions').classList.add('hidden');
+  document.getElementById('revealRow').classList.add('hidden');
+  document.getElementById('progressTxt').textContent='Runde abgeschlossen';
+}
+
+/* ============ Steuerelemente ============ */
+function setupSeg(segId, attr, cb){
+  const seg=document.getElementById(segId);
+  seg.addEventListener('click',e=>{
+    const btn=e.target.closest('button'); if(!btn) return;
+    [...seg.children].forEach(b=>b.setAttribute('aria-pressed', b===btn?'true':'false'));
+    cb(btn.dataset[attr]);
+  });
+}
+setupSeg('themeSeg','theme',v=>{ theme=v; buildQueue(); renderLeitner(); renderCard(); });
+setupSeg('dirSeg','dir',v=>{ dir=v; buildQueue(); renderCard(); });
+
+document.getElementById('card').addEventListener('click',e=>{
+  if(e.target.closest('.snd')) return;   // Pills nicht als Umdrehen werten
+  flip();
+});
+document.getElementById('card').addEventListener('keydown',e=>{
+  if(e.key===' '||e.key==='Enter'){e.preventDefault();flip();}
+});
+document.getElementById('revealBtn').addEventListener('click',flip);
+document.getElementById('againBtn').addEventListener('click',()=>rate(false));
+document.getElementById('goodBtn').addEventListener('click',()=>rate(true));
+document.getElementById('restartBtn').addEventListener('click',()=>{buildQueue();renderLeitner();renderCard();});
+
+document.addEventListener('keydown',e=>{
+  if(document.getElementById('overlay').classList.contains('show')) return;
+  if(e.key===' '){e.preventDefault();flip();}
+  else if(e.key==='1'){rate(false);}
+  else if(e.key==='2'){rate(true);}
+});
+
+// Tooltip-Pills: Klick toggelt (Touch-freundlich)
+document.addEventListener('click',e=>{
+  const pill=e.target.closest('.snd');
+  document.querySelectorAll('.snd.show').forEach(p=>{if(p!==pill)p.classList.remove('show');});
+  if(pill){e.stopPropagation();pill.classList.toggle('show');}
+});
+
+// Info-Modal
+const overlay=document.getElementById('overlay');
+document.getElementById('infoBtn').addEventListener('click',()=>overlay.classList.add('show'));
+document.getElementById('closeModal').addEventListener('click',()=>overlay.classList.remove('show'));
+overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.classList.remove('show');});
+
+/* ============ Start ============ */
+(async function init(){
+  await loadBoxes();
+  buildQueue();
+  renderLeitner();
+  renderCard();
+})();
+</script>
+</body>
+</html>
